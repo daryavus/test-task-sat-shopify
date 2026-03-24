@@ -1,0 +1,72 @@
+{% comment %}
+  Featured Products Custom Section
+{% endcomment %}
+
+{% schema %}
+{
+  "name": "Featured Products Custom",
+  "settings": [
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Section Title",
+      "default": "Featured Products"
+    },
+    {
+      "type": "number",
+      "id": "products_limit",
+      "label": "Number of products",
+      "default": 8
+    },
+    {
+      "type": "checkbox",
+      "id": "show_badge",
+      "label": "Show discount badge",
+      "default": true
+    }
+  ],
+  "presets": [
+    {
+      "name": "Featured Products Custom",
+      "category": "Products"
+    }
+  ]
+}
+{% endschema %}
+
+<div 
+  class="featured-products-custom" 
+  data-section-id="{{ section.id }}"
+  data-products-limit="{{ section.settings.products_limit }}"
+  data-show-badge="{{ section.settings.show_badge }}"
+>
+  <div class="page-width">
+    <h2 class="section-title">{{ section.settings.title }}</h2>
+    
+    <div class="collection-filter">
+      <label for="collection-select-{{ section.id }}">Filter by collection:</label>
+      <select 
+        id="collection-select-{{ section.id }}" 
+        class="collection-select"
+        data-collection-select
+      >
+        <option value="">All Products</option>
+      </select>
+    </div>
+    
+    <div 
+      class="products-grid" 
+      id="products-grid-{{ section.id }}"
+      data-products-grid
+    >
+      <div class="loading-spinner">Loading products...</div>
+    </div>
+  </div>
+</div>
+
+{% javascript %}
+  // JavaScript will be loaded via asset file
+{% endjavascript %}
+
+{{ 'featured-products-custom.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'featured-products-custom.js' | asset_url }}" async="async"></script>
