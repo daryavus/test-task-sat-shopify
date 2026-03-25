@@ -161,26 +161,23 @@ class FeaturedProductsCustom {
       return `
         <div class="product-card">
           <div class="product-card__image">
-            ${
-              image
-                ? `<img src="${image.url}" alt="${image.altText || product.title}">`
-                : '<div class="no-image">No image</div>'
-            }
-            ${
-              this.showBadge && discount
-                ? `<span class="product-card__badge">-${discount}%</span>`
-                : ''
-            }
+            ${image
+          ? `<img src="${image.url}" alt="${image.altText || product.title}">`
+          : '<div class="no-image">No image</div>'
+        }
+            ${this.showBadge && discount
+          ? `<span class="product-card__badge">-${discount}%</span>`
+          : ''
+        }
           </div>
           <div class="product-card__info">
             <h3>${product.title}</h3>
             <div class="product-card__price">
               <span class="price">$${price}</span>
-              ${
-                compareAtPrice
-                  ? `<span class="compare-at-price">$${compareAtPrice}</span>`
-                  : ''
-              }
+              ${compareAtPrice
+          ? `<span class="compare-at-price">$${compareAtPrice}</span>`
+          : ''
+        }
             </div>
             <button 
               class="add-to-cart" 
