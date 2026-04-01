@@ -1,3 +1,38 @@
+/**
+ * @typedef {Object} ProductVariant
+ * @property {string} id
+ * @property {{amount: string, currencyCode: string}} price
+ * @property {{amount: string}} [compareAtPrice]
+ */
+
+/**
+ * @typedef {Object} ProductImage
+ * @property {string} url
+ * @property {string|null} altText
+ */
+
+/**
+ * @typedef {Object} Product
+ * @property {string} id
+ * @property {string} title
+ * @property {string} handle
+ * @property {{edges: Array<{node: ProductImage}>}} images
+ * @property {{edges: Array<{node: ProductVariant}>}} variants
+ */
+
+/**
+ * @typedef {Object} Collection
+ * @property {string} id
+ * @property {string} title
+ * @property {string} handle
+ */
+
+/**
+ * @typedef {Object} GraphQLResponse
+ * @property {Object} data
+ * @property {Array<{message: string}>} [errors]
+ */
+
 class FeaturedProductsCustom {
   constructor(section) {
     this.section = section;
