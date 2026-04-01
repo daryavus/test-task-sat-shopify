@@ -39,11 +39,12 @@
   data-section-id="{{ section.id }}"
   data-products-limit="{{ section.settings.products_limit }}"
   data-show-badge="{{ section.settings.show_badge }}"
+  data-storefront-token="{{ settings.storefront_api_token }}"
 >
   <div class="page-width">
     <h2 class="section-title">{{ section.settings.title }}</h2>
     
-    <div class="collection-filter">
+    <div class="collection-filter" {{ section.shopify_attributes }}>
       <label for="collection-select-{{ section.id }}">Filter by collection:</label>
       <select 
         id="collection-select-{{ section.id }}" 
@@ -65,5 +66,4 @@
 </div>
 
 {{ 'featured-products-custom.css' | asset_url | stylesheet_tag }}
-
 <script src="{{ 'featured-products-custom.js' | asset_url }}" defer="defer"></script>

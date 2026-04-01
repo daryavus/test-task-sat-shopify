@@ -179,6 +179,7 @@
       "show_vendor": false,
       "show_cart_note": false,
       "cart_drawer_collection": "",
+      "storefront_api_token": "6a26f3ea59b22c8bd2948b91c60eb299",
       "sections": {
         "main-password-header": {
           "type": "main-password-header",

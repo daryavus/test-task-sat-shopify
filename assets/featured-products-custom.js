@@ -5,6 +5,7 @@ class FeaturedProductsCustom {
     this.productsGrid = section.querySelector('[data-products-grid]');
     this.limit = parseInt(section.dataset.productsLimit) || 8;
     this.showBadge = section.dataset.showBadge === 'true';
+    this.abortController = null;
 
     this.init();
   }
@@ -14,7 +15,6 @@ class FeaturedProductsCustom {
       this.loadCollections();
       this.collectionSelect.addEventListener('change', () => this.loadProducts());
     }
-
     this.loadProducts();
   }
 
@@ -49,15 +49,51 @@ class FeaturedProductsCustom {
   }
 
   async loadProducts() {
+    // Cancel previous request
+    if (this.abortController) {
+      this.abortController.abort();
+    }
+    this.abortController = new AbortController();
+
     const collectionId = this.collectionSelect.value;
 
-    let query;
-
-    if (collectionId) {
-      query = `
+    const query = `
       {
-        collection(id: "${collectionId}") {
-          products(first: ${this.limit}) {
+        ${collectionId ? 
+          `collection(id: "${collectionId}") {
+            products(first: ${this.limit}) {
+              edges {
+                node {
+                  id
+                  title
+                  handle
+                  images(first: 1) {
+                    edges {
+                      node {
+                        url
+                        altText
+                      }
+                    }
+                  }
+                  variants(first: 1) {
+                    edges {
+                      node {
+                        id
+                        price {
+                          amount
+                          currencyCode
+                        }
+                        compareAtPrice {
+                          amount
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }` :
+          `products(first: ${this.limit}) {
             edges {
               node {
                 id
@@ -87,50 +123,13 @@ class FeaturedProductsCustom {
                 }
               }
             }
-          }
+          }`
         }
       }
     `;
-    } else {
-      query = `
-      {
-        products(first: ${this.limit}) {
-          edges {
-            node {
-              id
-              title
-              handle
-              images(first: 1) {
-                edges {
-                  node {
-                    url
-                    altText
-                  }
-                }
-              }
-              variants(first: 1) {
-                edges {
-                  node {
-                    id
-                    price {
-                      amount
-                      currencyCode
-                    }
-                    compareAtPrice {
-                      amount
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    `;
-    }
 
     try {
-      const data = await this.fetchGraphQL(query);
+      const data = await this.fetchGraphQL(query, this.abortController.signal);
 
       if (collectionId) {
         this.renderProducts(data.collection.products.edges);
@@ -138,22 +137,35 @@ class FeaturedProductsCustom {
         this.renderProducts(data.products.edges);
       }
     } catch (error) {
-      console.error(error);
-      this.productsGrid.innerHTML = '<p>Error loading products.</p>';
+      if (error.name !== 'AbortError') {
+        console.error('Error loading products:', error);
+        this.productsGrid.innerHTML = '<p>Error loading products. Please try again.</p>';
+      }
     }
   }
 
   renderProducts(products) {
-    if (!products.length) {
-      this.productsGrid.innerHTML = '<p>No products found.</p>';
+    if (!products || !products.length) {
+      this.productsGrid.innerHTML = '<p>No products found in this collection.</p>';
       return;
     }
+
+    // Get currency from first product
+    const firstVariant = products[0]?.node?.variants?.edges[0]?.node;
+    const currencyCode = firstVariant?.price?.currencyCode || 'USD';
+    
+    const formatter = new Intl.NumberFormat(undefined, {
+      style: 'currency',
+      currency: currencyCode,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
 
     const html = products.map(({ node: product }) => {
       const image = product.images.edges[0]?.node;
       const variant = product.variants.edges[0]?.node;
-      const price = variant?.price?.amount || '0';
-      const compareAtPrice = variant?.compareAtPrice?.amount;
+      const price = variant?.price?.amount ? parseFloat(variant.price.amount) : 0;
+      const compareAtPrice = variant?.compareAtPrice?.amount ? parseFloat(variant.compareAtPrice.amount) : null;
       const discount = compareAtPrice
         ? Math.round((1 - price / compareAtPrice) * 100)
         : null;
@@ -162,22 +174,22 @@ class FeaturedProductsCustom {
         <div class="product-card">
           <div class="product-card__image">
             ${image
-          ? `<img src="${image.url}" alt="${image.altText || product.title}">`
-          : '<div class="no-image">No image</div>'
-        }
+              ? `<img src="${image.url}" alt="${image.altText || product.title}">`
+              : '<div class="no-image">No image</div>'
+            }
             ${this.showBadge && discount
-          ? `<span class="product-card__badge">-${discount}%</span>`
-          : ''
-        }
+              ? `<span class="product-card__badge">-${discount}%</span>`
+              : ''
+            }
           </div>
           <div class="product-card__info">
-            <h3>${product.title}</h3>
+            <h3>${this.escapeHtml(product.title)}</h3>
             <div class="product-card__price">
-              <span class="price">$${price}</span>
+              <span class="price">${formatter.format(price)}</span>
               ${compareAtPrice
-          ? `<span class="compare-at-price">$${compareAtPrice}</span>`
-          : ''
-        }
+                ? `<span class="compare-at-price">${formatter.format(compareAtPrice)}</span>`
+                : ''
+              }
             </div>
             <button 
               class="add-to-cart" 
@@ -195,6 +207,16 @@ class FeaturedProductsCustom {
     this.productsGrid.querySelectorAll('.add-to-cart').forEach(button => {
       button.addEventListener('click', (e) => this.addToCart(e));
     });
+  }
+
+  escapeHtml(str) {
+    if (!str) return '';
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   async addToCart(event) {
@@ -239,7 +261,6 @@ class FeaturedProductsCustom {
       }
 
       button.textContent = 'Added ✓';
-
     } catch (error) {
       console.error('Cart error:', error);
       button.textContent = 'Error!';
@@ -252,19 +273,30 @@ class FeaturedProductsCustom {
   }
 
   getSectionInnerHTML(html, selector) {
-    return new DOMParser()
-      .parseFromString(html, 'text/html')
-      .querySelector(selector).innerHTML;
+    try {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const element = doc.querySelector(selector);
+      return element ? element.innerHTML : '';
+    } catch (error) {
+      console.error('Error parsing HTML:', error);
+      return '';
+    }
   }
 
-  async fetchGraphQL(query) {
+  async fetchGraphQL(query, signal) {
+    const token = this.section.dataset.storefrontToken;
+    if (!token) {
+      throw new Error('Storefront API token not configured');
+    }
+
     const response = await fetch('/api/2024-01/graphql.json', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-Shopify-Storefront-Access-Token': '6a26f3ea59b22c8bd2948b91c60eb299'
+        'X-Shopify-Storefront-Access-Token': token
       },
-      body: JSON.stringify({ query })
+      body: JSON.stringify({ query }),
+      signal
     });
 
     const { data, errors } = await response.json();

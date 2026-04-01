@@ -1451,5 +1451,16 @@
         "default": "scheme-1"
       }
     ]
+  },
+  {
+    "name": "API Settings",
+    "settings": [
+      {
+        "type": "text",
+        "id": "storefront_api_token",
+        "label": "Storefront API Token",
+        "info": "Enter your Storefront API public access token"
+      }
+    ]
   }
 ]
