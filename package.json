@@ -1,0 +1,19 @@
+{
+  "name": "shopify-featured-products-section",
+  "version": "1.0.0",
+  "description": "Custom Shopify section for Dawn theme with collection filter and AJAX cart",
+  "author": "Your Name",
+  "license": "MIT",
+  "scripts": {
+    "dev": "shopify theme dev --store test-task-sat.myshopify.com",
+    "pull": "shopify theme pull",
+    "push": "shopify theme push",
+    "lint": "shopify theme check",
+    "format": "prettier --write \"**/*.{liquid,js,ts,json,css}\"",
+    "tsc": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "prettier": "^3.0.0",
+    "typescript": "^5.0.0"
+  }
+}

@@ -1,0 +1,6 @@
+root: .
+extends: theme-check:recommended
+ignore:
+  - 'assets/*.js.map'
+  - 'assets/*.min.js'
+  - 'snippets/*.liquid'
